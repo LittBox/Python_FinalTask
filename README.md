@@ -316,42 +316,9 @@ pip install pytest pytest-asyncio
 
 ---
 
-## 12. Docker 部署说明
 
-项目包含 `Dockerfile`，可用于构建后端镜像：
 
-```bash
-docker build -t eduloop .
-docker run -p 8000:8000 --env-file .env eduloop
-```
-
-需要注意的是，当前 `Dockerfile` 中的启动命令为：
-
-```dockerfile
-CMD ["python", "-m", "api.main"]
-```
-
-而项目实际后端入口是：
-
-```text
-app/main.py
-```
-
-因此如果使用 Docker 启动失败，建议将其修改为：
-
-```dockerfile
-CMD ["python", "-m", "app.main"]
-```
-
-或：
-
-```dockerfile
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
-```
-
----
-
-## 13. 报告展示建议
+## 12. 报告展示建议
 
 在课程报告或项目答辩中，可以按照以下逻辑介绍本项目：
 
@@ -365,7 +332,7 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 ---
 
-## 14. 注意事项与已知问题
+## 13. 注意事项与已知问题
 
 1. 压缩包中包含 `.env`、`__pycache__`、`.DS_Store` 等文件，正式提交或打包时建议删除。
 2. `.env` 文件包含敏感配置，不应上传到公开仓库。
@@ -377,7 +344,7 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 ---
 
-## 15. 后续优化方向
+## 14. 后续优化方向
 
 - 增加 `.env.example`，规范环境变量模板；
 - 完善 Docker Compose，统一启动后端、数据库和 Redis；
@@ -390,7 +357,7 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 ---
 
-## 16. 项目启动命令速查
+## 15. 项目启动命令速查
 
 ```bash
 # 创建环境
@@ -418,6 +385,6 @@ pytest tests
 
 ---
 
-## 17. 项目总结
+## 16. 项目总结
 
 EduLoop 将教学管理系统与个性化学习辅助机制结合起来，既实现了常规教学业务中的用户、课程、班级、题库、考试和作业管理，也通过学习者模型、知识点掌握度追踪、间隔复习和多 Agent 协作机制，为学生提供更具针对性的学习反馈。项目结构清晰，后端 API 模块划分完整，桌面客户端覆盖主要业务页面，适合作为智慧教育系统、个性化学习平台或教学辅助工具的课程设计与报告展示项目。
