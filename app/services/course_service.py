@@ -16,6 +16,7 @@ class CourseService:
                             created_by_teacher_id: int | None = None,
                             description: str | None = None,
                             status: str = "active") -> dict:
+        """创建新课程。"""
         creator_id = created_by_teacher_id or teacher_id
         if creator_id is None:
             raise ValueError("Teacher id is required")
@@ -34,6 +35,7 @@ class CourseService:
         return course_to_dict(course, teacher_name=teacher.teacher_name)
 
     async def get_course(self, course_id: int) -> dict:
+        """获取指定课程的信息。"""
         course = await CourseDAO.get_by_id(self.db, course_id)
         if not course:
             raise ValueError("Course not found")
@@ -41,6 +43,7 @@ class CourseService:
         return course_to_dict(course, teacher_name=teacher.teacher_name if teacher else None)
 
     async def get_teacher_courses(self, teacher_id: int, status: str | None = None) -> list[dict]:
+        """获取指定教师的课程列表。"""
         teacher = await TeacherDAO.get_by_id(self.db, teacher_id)
         if not teacher:
             raise ValueError("Teacher not found")
@@ -48,6 +51,7 @@ class CourseService:
         return [course_to_dict(item, teacher_name=teacher.teacher_name) for item in rows]
 
     async def get_all_courses(self, status: str | None = None, q: str | None = None) -> list[dict]:
+        """获取所有课程列表，可按状态和关键字搜索。"""
         rows = await CourseDAO.get_all(self.db, status=status)
         if q:
             keyword = q.strip().lower()
@@ -59,6 +63,7 @@ class CourseService:
         return result
 
     async def update_course(self, course_id: int, **kwargs) -> dict:
+        """更新课程信息。"""
         allowed = {"course_code", "course_name", "credit", "description", "created_by_teacher_id", "status"}
         data = {k: v for k, v in kwargs.items() if k in allowed and v is not None}
         if "credit" in data and data["credit"] <= 0:
@@ -74,6 +79,7 @@ class CourseService:
         return course_to_dict(course, teacher_name=teacher.teacher_name if teacher else None)
 
     async def update_course_status(self, course_id: int, status: str) -> dict:
+        """更新课程状态。"""
         if status not in {"draft", "active", "closed"}:
             raise ValueError("Invalid status")
         course = await CourseDAO.update_status(self.db, course_id, status)
@@ -82,12 +88,14 @@ class CourseService:
         return course_to_dict(course)
 
     async def delete_course(self, course_id: int) -> bool:
+        """删除课程。"""
         ok = await CourseDAO.soft_delete(self.db, course_id)
         if not ok:
             raise ValueError("Course not found")
         return ok
 
     async def get_course_classes(self, course_id: int) -> list[dict]:
+        """获取指定课程的教学班列表。"""
         course = await CourseDAO.get_by_id(self.db, course_id)
         if not course:
             raise ValueError("Course not found")

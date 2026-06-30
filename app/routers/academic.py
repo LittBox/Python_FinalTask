@@ -455,6 +455,7 @@ async def list_classes(status: str | None = Query(default=None), semester: str |
 
 @router.get("/classes/available")
 async def list_available_classes_for_staff(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """获取指定教学班的学生列表。"""
     _require_staff(current_user)
     data = await TeachingClassService(db).list_available_classes()
     return api_success(data, message="Available classes fetched successfully")
@@ -462,6 +463,7 @@ async def list_available_classes_for_staff(current_user: User = Depends(get_curr
 
 @router.get("/classes/{class_id}")
 async def get_teaching_class(class_id: int, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """获取指定教学班的信息。"""
     _require_staff(current_user)
     try:
         data = await TeachingClassService(db).get_teaching_class(class_id)
@@ -472,6 +474,7 @@ async def get_teaching_class(class_id: int, current_user: User = Depends(get_cur
 
 @router.patch("/classes/{class_id}")
 async def update_teaching_class(class_id: int, req: TeachingClassUpdateIn, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """更新指定教学班的信息。"""
     _require_staff(current_user)
     try:
         data = await TeachingClassService(db).update_teaching_class(class_id, **req.model_dump(exclude_unset=True))
@@ -482,6 +485,7 @@ async def update_teaching_class(class_id: int, req: TeachingClassUpdateIn, curre
 
 @router.patch("/classes/{class_id}/status")
 async def update_class_status(class_id: int, status: str = Query(...), current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """更新指定教学班的状态。"""
     _require_staff(current_user)
     try:
         data = await TeachingClassService(db).update_status(class_id, status)
@@ -492,6 +496,7 @@ async def update_class_status(class_id: int, status: str = Query(...), current_u
 
 @router.delete("/classes/{class_id}")
 async def delete_class(class_id: int, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """删除指定的教学班。"""
     _require_staff(current_user)
     try:
         ok = await TeachingClassService(db).delete_class(class_id)
@@ -502,6 +507,7 @@ async def delete_class(class_id: int, current_user: User = Depends(get_current_u
 
 @router.get("/classes/{class_id}/students")
 async def get_class_students(class_id: int, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+    """获取指定教学班的学生列表。"""
     _require_staff(current_user)
     try:
         data = await TeachingClassService(db).get_class_students(class_id)

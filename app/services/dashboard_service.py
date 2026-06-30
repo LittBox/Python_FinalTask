@@ -42,6 +42,7 @@ class DashboardService:
         )
     
     async def get_dashboard_summary(self, user_id: int) -> dict:
+        """获取用户仪表板的学习概览数据。返回字典，包含今日学习时长、过去一周平均学习时长、连续学习天数和每日学习趋势。"""
         records = (await self.db.execute(select(AnswerRecord).where(AnswerRecord.user_id == user_id))).scalars().all()
         today = date.today()
         daily_minutes: dict[date, float] = {}
@@ -69,6 +70,7 @@ class DashboardService:
         }
 
     async def get_knowledge_cards(self, user_id: int) -> list[dict]:
+        """获取用户的知识点学习卡片列表，按掌握度从高到低排序。"""
         rows = (await self.db.execute(select(LearnerState, KnowledgePoint).join(KnowledgePoint, KnowledgePoint.knowledge_id == LearnerState.knowledge_id).where(LearnerState.user_id == user_id).order_by(LearnerState.mastery.desc()))).all()
         return [{
             "knowledge_id": kp.knowledge_id,
@@ -82,6 +84,7 @@ class DashboardService:
         } for state, kp in rows]
 
     async def get_learning_path(self, user_id: int) -> list[dict]:
+        """获取用户的学习路径，按知识点层级顺序排列。每个知识点包含状态（done、learning、locked、available）和掌握度。"""
         points = (await self.db.execute(select(KnowledgePoint).order_by(KnowledgePoint.parent_id.asc().nullsfirst(), KnowledgePoint.knowledge_id.asc()))).scalars().all()
         states = {s.knowledge_id: s for s in (await self.db.execute(select(LearnerState).where(LearnerState.user_id == user_id))).scalars().all()}
         path = []

@@ -26,22 +26,26 @@ class TeacherService:
         return teacher_to_dict(teacher)
 
     async def get_teacher(self, teacher_id: int) -> dict:
+        """获取教师档案信息。"""
         teacher = await TeacherDAO.get_by_id(self.db, teacher_id)
         if not teacher:
             raise ValueError("Teacher not found")
         return teacher_to_dict(teacher)
 
     async def get_teacher_by_user(self, user_id: int) -> dict:
+        """根据用户 ID 获取教师档案信息。"""
         teacher = await TeacherDAO.get_by_user_id(self.db, user_id)
         if not teacher:
             raise ValueError("Teacher not found for this user")
         return teacher_to_dict(teacher)
 
     async def list_teachers(self, department: str | None = None, title: str | None = None) -> list[dict]:
+        """列出教师档案，可按院系和职称筛选。"""
         rows = await TeacherDAO.get_all(self.db, department=department, title=title)
         return [teacher_to_dict(item) for item in rows]
 
     async def update_teacher(self, teacher_id: int, **kwargs) -> dict:
+        """更新教师档案信息。"""
         allowed = {"teacher_no", "teacher_name", "department", "title"}
         data = {k: v for k, v in kwargs.items() if k in allowed and v is not None}
         if "teacher_no" in data:
@@ -54,6 +58,7 @@ class TeacherService:
         return teacher_to_dict(teacher)
 
     async def delete_teacher(self, teacher_id: int) -> bool:
+        """软删除教师档案。"""
         ok = await TeacherDAO.soft_delete(self.db, teacher_id)
         if not ok:
             raise ValueError("Teacher not found")

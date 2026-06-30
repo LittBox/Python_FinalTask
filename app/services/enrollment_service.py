@@ -42,6 +42,7 @@ class EnrollmentService:
         return start1 <= end2 and start2 <= end1
 
     async def _check_time_conflict(self, student_id: int, new_class) -> bool:
+        """检查学生是否与新课程存在时间冲突。返回 True 表示有冲突，False 表示无冲突。"""
         enrollments = await CourseEnrollmentDAO.get_by_student(self.db, student_id, status="enrolled")
         for e in enrollments:
             old_class = await TeachingClassDAO.get_by_id(self.db, e.class_id)
@@ -60,6 +61,7 @@ class EnrollmentService:
         return False
 
     async def enroll_student(self, student_id: int, class_id: int) -> dict:
+        """学生加入课程。"""
         student = await StudentDAO.get_by_id(self.db, student_id)
         if not student:
             raise ValueError("Student not found")
@@ -85,6 +87,7 @@ class EnrollmentService:
         return enrollment_to_dict(enrollment, tc=tc, course=course, teacher=teacher)
 
     async def enroll_by_user(self, user_id: int, class_id: int) -> dict:
+        """根据用户 ID 加入课程。"""
         student = await StudentDAO.get_by_user_id(self.db, user_id)
         if not student:
             raise ValueError("Student profile not found for current user")
@@ -92,6 +95,7 @@ class EnrollmentService:
 
     async def drop_student(self, enrollment_id: int, student_id: int,
                            drop_reason: str | None = "学生主动退课") -> dict:
+        """学生退课。"""
         enrollment = await CourseEnrollmentDAO.get_by_id(self.db, enrollment_id)
         if not enrollment:
             raise ValueError("Enrollment not found")
@@ -108,12 +112,14 @@ class EnrollmentService:
 
     async def drop_by_user(self, user_id: int, enrollment_id: int,
                            drop_reason: str | None = "学生主动退课") -> dict:
+        """根据用户 ID 退课。"""
         student = await StudentDAO.get_by_user_id(self.db, user_id)
         if not student:
             raise ValueError("Student profile not found for current user")
         return await self.drop_student(enrollment_id, student.student_id, drop_reason)
 
     async def list_available_classes(self) -> list[dict]:
+        """获取所有公开的教学班列表。"""
         rows = await TeachingClassDAO.get_all_open(self.db)
         result = []
         for tc in rows:
@@ -123,6 +129,7 @@ class EnrollmentService:
         return result
 
     async def list_my_enrollments(self, user_id: int, status: str | None = "enrolled") -> list[dict]:
+        """获取当前用户的选课列表。"""
         student = await StudentDAO.get_by_user_id(self.db, user_id)
         if not student:
             raise ValueError("Student profile not found for current user")
@@ -136,6 +143,7 @@ class EnrollmentService:
         return result
 
     async def update_score(self, enrollment_id: int, course_score: float | None) -> dict:
+        """更新选课成绩。"""
         if course_score is not None and not (0 <= course_score <= 100):
             raise ValueError("Course score must be between 0 and 100")
         enrollment = await CourseEnrollmentDAO.update_score(self.db, enrollment_id, course_score)

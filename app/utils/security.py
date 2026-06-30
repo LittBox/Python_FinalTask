@@ -22,7 +22,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         hashed_password,
     )
 
-
+#为账户创建TOken
 def create_access_token(data: dict) -> str:
     to_encode = data.copy()
 
@@ -38,7 +38,7 @@ def create_access_token(data: dict) -> str:
         algorithm=ALGORITHM,
     )
 
-
+#Token解析
 def decode_access_token(token: str):
     try:
         return jwt.decode(

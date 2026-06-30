@@ -4,6 +4,11 @@ from app.db.database import Base
 
 
 class PermissionMenu(Base):
+    """
+    权限菜单关联表模型类，表示权限和菜单之间的多对多关系。
+    每条记录表示一个权限可以访问的菜单。
+    """
+
     __tablename__ = "permission_menus"
 
     id = Column(Integer, primary_key=True, index=True)

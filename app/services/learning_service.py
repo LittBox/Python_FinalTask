@@ -240,6 +240,7 @@ class LearningService:
 
 
     async def get_progress(self, db: AsyncSession, user_id: int) -> list[dict]:
+        """获取用户的学习进度，按知识点分组，包含掌握度、尝试次数、连续答对天数等。"""
         rows = (await db.execute(select(LearnerState, KnowledgePoint).join(KnowledgePoint, KnowledgePoint.knowledge_id == LearnerState.knowledge_id).where(LearnerState.user_id == user_id).order_by(LearnerState.mastery.desc()))).all()
         return [{
             "knowledge_id": s.knowledge_id,
@@ -264,6 +265,7 @@ class LearningService:
         } for s, kp in rows]
 
     async def get_due_reviews(self, db: AsyncSession, user_id: int, due_only: bool = True) -> list[dict]:
+        """获取用户待复习的计划。"""
         query = select(ReviewSchedule, KnowledgePoint).join(KnowledgePoint, KnowledgePoint.knowledge_id == ReviewSchedule.knowledge_id).where(ReviewSchedule.user_id == user_id)
         if due_only:
             query = query.where(ReviewSchedule.next_review_at <= datetime.now(UTC))
@@ -283,6 +285,7 @@ class LearningService:
 
     async def get_answer_history(self, db: AsyncSession, user_id: int,
                                  limit: int = 20, offset: int = 0) -> dict:
+        """获取用户的答题历史，按提交时间倒序，包含题目、知识点、答案、是否正确等信息。"""
         total = (await db.execute(select(func.count(AnswerRecord.record_id)).where(AnswerRecord.user_id == user_id))).scalar_one()
         rows = (await db.execute(select(AnswerRecord, Question, KnowledgePoint).join(Question, Question.question_id == AnswerRecord.question_id).join(KnowledgePoint, KnowledgePoint.knowledge_id == AnswerRecord.knowledge_id).where(AnswerRecord.user_id == user_id).order_by(AnswerRecord.submitted_at.desc()).limit(limit).offset(offset))).all()
         return {"total": total, "items": [{

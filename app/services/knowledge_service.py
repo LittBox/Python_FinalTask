@@ -25,6 +25,7 @@ class KnowledgeService:
 
     async def create_knowledge_point(self, name: str, subject: str, description: str | None = None,
                                      parent_id: int | None = None, difficulty: int = 1) -> dict:
+        """创建新的知识点。"""
         if difficulty <= 0:
             raise ValueError("Difficulty must be positive")
         if parent_id is not None and not await KnowledgePointDAO.get_by_id(self.db, parent_id):
@@ -33,6 +34,7 @@ class KnowledgeService:
         return knowledge_to_dict(kp)
 
     async def list_knowledge_points(self, q: str | None = None, subject: str | None = None) -> list[dict]:
+        """列出知识点，可按关键字和学科筛选。"""
         query = select(KnowledgePoint).order_by(KnowledgePoint.subject.asc(), KnowledgePoint.knowledge_id.asc())
         if subject:
             query = query.where(KnowledgePoint.subject == subject)
@@ -42,6 +44,7 @@ class KnowledgeService:
         return [knowledge_to_dict(item) for item in rows]
 
     async def get_repository(self, user_id: int, q: str | None = None, subject: str | None = None) -> dict:
+        """获取用户的知识仓库，包含知识点列表和学习状态。"""
         query = select(KnowledgePoint).order_by(KnowledgePoint.subject.asc(), KnowledgePoint.knowledge_id.asc())
         if subject:
             query = query.where(KnowledgePoint.subject == subject)
@@ -96,6 +99,9 @@ class KnowledgeService:
         return {"items": items, "subjects": subjects, "total": len(items)}
 
     async def get_detail(self, knowledge_id: int, user_id: int | None = None) -> dict:
+        """
+        获取知识点的详细信息。
+        """
         kp = await KnowledgePointDAO.get_by_id(self.db, knowledge_id)
         if not kp:
             raise ValueError("Knowledge point not found")
@@ -113,6 +119,7 @@ class KnowledgeService:
         return data
 
     async def update_knowledge_point(self, knowledge_id: int, **kwargs) -> dict:
+        """更新知识点信息。"""
         allowed = {"name", "subject", "description", "parent_id", "difficulty"}
         data = {k: v for k, v in kwargs.items() if k in allowed}
         if data.get("difficulty") is not None and data["difficulty"] <= 0:
@@ -123,12 +130,14 @@ class KnowledgeService:
         return knowledge_to_dict(kp)
 
     async def delete_knowledge_point(self, knowledge_id: int) -> bool:
+        """删除知识点。"""
         ok = await KnowledgePointDAO.delete_knowledge_point(self.db, knowledge_id)
         if not ok:
             raise ValueError("Knowledge point not found")
         return ok
 
     async def join_point(self, knowledge_id: int, user_id: int) -> dict:
+        """用户加入知识点学习，创建 LearnerState 和 ReviewSchedule。"""
         kp = await KnowledgePointDAO.get_by_id(self.db, knowledge_id)
         if not kp:
             raise ValueError("Knowledge point not found")

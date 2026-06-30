@@ -25,6 +25,7 @@ class TaskService:
 
     async def create_bank(self, course_id: int, teacher_id: int,
                           task_type: str = "homework", task_content: str = "") -> dict:
+        """创建作业题库条目。"""
         if not task_content.strip():
             raise ValueError("Task content is required")
         course = await CourseDAO.get_by_id(self.db, course_id)
@@ -38,6 +39,7 @@ class TaskService:
 
     async def create_bank_by_user(self, user_id: int, course_id: int,
                                   task_type: str = "homework", task_content: str = "") -> dict:
+        """根据当前登录用户创建作业题库条目。"""
         teacher = await TeacherDAO.get_by_user_id(self.db, user_id)
         if not teacher:
             raise ValueError("Teacher profile not found for current user")
@@ -45,6 +47,7 @@ class TaskService:
 
     async def list_bank(self, course_id: int | None = None,
                         teacher_id: int | None = None) -> list[dict]:
+        """教师/管理员查看作业题库，可按课程和教师筛选。"""
         rows = await TaskBankDAO.get_all(self.db, course_id=course_id, teacher_id=teacher_id)
         result = []
         for task in rows:
@@ -54,6 +57,7 @@ class TaskService:
         return result
 
     async def update_bank(self, task_id: int, **kwargs) -> dict:
+        """更新作业题库条目。"""
         allowed = {"course_id", "teacher_id", "task_type", "task_content"}
         data = {k: v for k, v in kwargs.items() if k in allowed and v is not None}
         if "course_id" in data and not await CourseDAO.get_by_id(self.db, data["course_id"]):
@@ -68,6 +72,7 @@ class TaskService:
         return task_bank_to_dict(task, course=course, teacher=teacher)
 
     async def delete_bank(self, task_id: int) -> bool:
+        """软删除作业题库条目。"""
         ok = await TaskBankDAO.soft_delete(self.db, task_id)
         if not ok:
             raise ValueError("Task not found")
@@ -75,6 +80,7 @@ class TaskService:
 
     async def release(self, task_id: int, deadline: datetime | None = None,
                       publish_time: datetime | None = None) -> dict:
+        """发布作业。"""
         task = await TaskBankDAO.get_by_id(self.db, task_id)
         if not task:
             raise ValueError("Task not found")
@@ -86,6 +92,7 @@ class TaskService:
         return task_release_to_dict(release, task=task, course=course, teacher=teacher)
 
     async def list_releases(self, task_id: int | None = None) -> list[dict]:
+        """学生查看已发布作业，可按作业题库筛选。"""
         rows = await TaskReleaseDAO.get_all(self.db, task_id=task_id)
         result = []
         for release in rows:
@@ -96,6 +103,7 @@ class TaskService:
         return result
 
     async def update_release(self, task_publish_id: int, **kwargs) -> dict:
+        """更新作业发布信息。"""
         allowed = {"deadline", "publish_time", "is_deleted"}
         data = {k: v for k, v in kwargs.items() if k in allowed}
         release = await TaskReleaseDAO.update_release(self.db, task_publish_id, **data)
@@ -105,12 +113,14 @@ class TaskService:
         return task_release_to_dict(release, task=task)
 
     async def delete_release(self, task_publish_id: int) -> bool:
+        """软删除作业发布。"""
         ok = await TaskReleaseDAO.soft_delete(self.db, task_publish_id)
         if not ok:
             raise ValueError("Task release not found")
         return ok
 
     async def submit(self, task_publish_id: int, user_id: int, answer_content: str) -> dict:
+        """学生提交作业答案。"""
         if not answer_content.strip():
             raise ValueError("Answer content is required")
         student = await StudentDAO.get_by_user_id(self.db, user_id)
@@ -125,6 +135,7 @@ class TaskService:
         return task_submission_to_dict(submission, release=release, task=task)
 
     async def my_submissions(self, user_id: int) -> list[dict]:
+        """学生查看自己的作业提交记录。"""
         student = await StudentDAO.get_by_user_id(self.db, user_id)
         if not student:
             raise ValueError("Student profile not found for current user")
@@ -184,6 +195,7 @@ class TaskService:
 
     async def grade_submission(self, submit_id: int, score: float,
                                comment: str | None = None) -> dict:
+        """教师/管理员为学生作业提交评分。"""
         if score < 0:
             raise ValueError("Score must be non-negative")
         sub = await TaskSubmissionDAO.grade_submission(self.db, submit_id, score, comment)

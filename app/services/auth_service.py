@@ -5,7 +5,7 @@
 """
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import create_access_token, verify_password
+from python.app.utils.security import create_access_token, verify_password
 from app.dao.userDao import UserDAO
 from app.dao.UserRoleDAO import UserRoleDAO
 from app.services._helpers import user_to_dict
@@ -47,6 +47,7 @@ class AuthService:
         return {"token": token, "user": data}
 
     async def authenticate_user(self, username: str, password: str):
+        """根据用户名和密码验证用户身份，返回 User 对象或 None。"""
         user = await UserDAO.get_by_username(self.db, username)
         if user and user.status == "active" and verify_password(password, user.pwd):
             return user
@@ -54,6 +55,7 @@ class AuthService:
 
     async def register_user(self, username: str, password: str, role: str = "student",
                             email: str | None = None, avatar: str | None = None):
+        """注册新用户。"""
         if role not in {"admin", "teacher", "student"}:
             raise ValueError("Invalid role")
         existing = await UserDAO.get_by_username(self.db, username, include_deleted=True)
@@ -64,6 +66,7 @@ class AuthService:
         return user
 
     async def get_user_info(self, user_id: int) -> dict:
+        """获取用户信息。"""
         user = await UserDAO.get_by_id(self.db, user_id)
         if not user:
             raise ValueError("User not found")
@@ -71,12 +74,14 @@ class AuthService:
 
     async def update_profile(self, user_id: int, email: str | None = None,
                              avatar: str | None = None, username: str | None = None) -> dict:
+        """更新用户基础信息。"""
         user = await UserDAO.update_user(self.db, user_id, username=username, email=email, avatar=avatar)
         if not user:
             raise ValueError("User not found")
         return user_to_dict(user)
 
     async def change_password(self, user_id: int, old_password: str, new_password: str) -> bool:
+        """更改用户密码。"""
         user = await UserDAO.get_by_id(self.db, user_id)
         if not user:
             raise ValueError("User not found")
@@ -85,6 +90,7 @@ class AuthService:
         return await UserDAO.update_password(self.db, user_id, new_password, pwd_already_hashed=False)
 
     async def update_status(self, user_id: int, status: str) -> bool:
+        """更新用户状态。"""
         if status not in {"active", "inactive", "deleted"}:
             raise ValueError("Invalid status")
         ok = await UserDAO.update_status(self.db, user_id, status)

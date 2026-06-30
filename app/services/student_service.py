@@ -14,6 +14,7 @@ class StudentService:
     async def create_student(self, user_id: int, student_no: str, student_name: str,
                              major: str | None = None, grade: int | None = None,
                              class_name: str | None = None) -> dict:
+        """创建学生档案，并将用户角色更新为学生。"""
         user = await UserDAO.get_by_id(self.db, user_id)
         if not user:
             raise ValueError("User not found")
@@ -27,12 +28,14 @@ class StudentService:
         return student_to_dict(student)
 
     async def get_student(self, student_id: int) -> dict:
+        """获取学生档案信息。"""
         student = await StudentDAO.get_by_id(self.db, student_id)
         if not student:
             raise ValueError("Student not found")
         return student_to_dict(student)
 
     async def get_student_by_user(self, user_id: int) -> dict:
+        """根据用户 ID 获取学生档案信息。"""
         student = await StudentDAO.get_by_user_id(self.db, user_id)
         if not student:
             raise ValueError("Student not found for this user")
@@ -40,10 +43,12 @@ class StudentService:
 
     async def list_students(self, major: str | None = None, grade: int | None = None,
                             class_name: str | None = None) -> list[dict]:
+        """列出学生档案，可按专业、年级和班级筛选。"""
         rows = await StudentDAO.get_all(self.db, major=major, grade=grade, class_name=class_name)
         return [student_to_dict(item) for item in rows]
 
     async def update_student(self, student_id: int, **kwargs) -> dict:
+        """更新学生档案信息。"""
         allowed = {"student_no", "student_name", "major", "grade", "class_name"}
         data = {k: v for k, v in kwargs.items() if k in allowed and v is not None}
         if "student_no" in data:
@@ -56,6 +61,7 @@ class StudentService:
         return student_to_dict(student)
 
     async def delete_student(self, student_id: int) -> bool:
+        """软删除学生档案。"""
         ok = await StudentDAO.soft_delete(self.db, student_id)
         if not ok:
             raise ValueError("Student not found")

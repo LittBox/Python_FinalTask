@@ -226,6 +226,7 @@ class ReportService:
         }
 
     async def get_learning_report(self, user_id: int) -> dict:
+        """获取学习报告，包括概览、弱点、学科统计、每日答题准确率和最近答题记录。"""
         records = (
             await self.db.execute(
                 select(AnswerRecord)

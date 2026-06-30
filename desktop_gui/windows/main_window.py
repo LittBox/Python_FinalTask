@@ -153,6 +153,8 @@ from desktop_gui.windows.auth_window import fail_popup, run_auth_window
 APP_TITLE = "EduLoop 智慧教学辅助系统"
 WINDOW_SIZE = (1380, 820)
 
+
+#
 PAGE_DASHBOARD = "-PAGE_DASHBOARD-"
 PAGE_ADMIN = "-PAGE_ADMIN-"
 PAGE_COURSE = "-PAGE_COURSE-"
@@ -166,6 +168,7 @@ PAGE_TASK = "-PAGE_TASK-"
 PAGE_EXAM = "-PAGE_EXAM-"
 PAGE_PROFILE = "-PAGE_PROFILE-"
 
+#
 PAGE_KEYS = (
     PAGE_DASHBOARD,
     PAGE_ADMIN,
@@ -180,6 +183,7 @@ PAGE_KEYS = (
     PAGE_EXAM,
     PAGE_PROFILE,
 )
+
 
 NAV_TO_PAGE = {
     "-NAV_DASHBOARD-": PAGE_DASHBOARD,
@@ -196,6 +200,7 @@ NAV_TO_PAGE = {
     "-NAV_PROFILE-": PAGE_PROFILE,
 }
 
+#角色页面
 ROLE_PAGES = {
     "student": {
         PAGE_DASHBOARD,
@@ -224,6 +229,7 @@ ROLE_PAGES = {
     },
 }
 
+
 state = {
     "token": None,
     "user_info": {},
@@ -232,12 +238,14 @@ state = {
 }
 
 
+#把数据解包
 def unwrap_data(data: Any) -> Any:
     if isinstance(data, dict) and "data" in data:
         return data.get("data")
     return data
 
 
+#提取用户ID
 def extract_user_id(data: Any) -> Optional[int]:
     data = unwrap_data(data)
 
@@ -256,7 +264,7 @@ def extract_user_id(data: Any) -> Optional[int]:
 
     return None
 
-
+#提取用户角色
 def extract_role(data: Any) -> str:
     data = unwrap_data(data)
 
@@ -283,12 +291,13 @@ def extract_role(data: Any) -> str:
 
     return ""
 
-
+#获取当前用户角色
 def get_current_role() -> str:
     role = extract_role(state.get("user_info") or {})
     return role if role in ROLE_PAGES else "student"
 
 
+#根据角色判断是否可以进入页面
 def can_enter_page(window: sg.Window, page_key: str) -> bool:
     role = get_current_role()
     if page_key in ROLE_PAGES.get(role, set()):
@@ -297,7 +306,7 @@ def can_enter_page(window: sg.Window, page_key: str) -> bool:
     window["-STATUS-"].update(f"当前角色是 {role}，不能进入该页面。")
     return False
 
-
+#获取当前用户信息
 def get_current_user(token: str) -> dict:
     me_result = get_me(token)
     user_info = extract_user_info(me_result)
@@ -316,6 +325,7 @@ def get_current_user(token: str) -> dict:
     return {"user_id": user_id, "user_info": user_info, "raw": me_result}
 
 
+#检查是否已登录
 def require_login() -> bool:
     token = get_token()
 
@@ -343,7 +353,7 @@ def require_login() -> bool:
     state["active_page"] = PAGE_DASHBOARD
     return True
 
-
+#
 def page(layout, key: str, visible: bool = False):
     return sg.pin(
         sg.Column(
@@ -360,6 +370,7 @@ def page(layout, key: str, visible: bool = False):
     )
 
 
+#创建布局
 def make_layout():
     sg.theme("LightBlue2")
 
@@ -411,7 +422,7 @@ def make_layout():
 
     return [[make_sidebar(active_key="-NAV_DASHBOARD-", role=role), sg.VSeparator(), right_area]]
 
-
+#
 def force_redraw(window: sg.Window):
     window.refresh()
     try:

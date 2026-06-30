@@ -13,11 +13,32 @@ from app.dao.studentDao import StudentDAO
 from app.dao.teacherDao import TeacherDAO
 from app.dao.teachingClassDao import TeachingClassDAO
 
+"""
+考试模块服务，提供功能：
+1. 创建考试
+2. 获取考试信息
+3. 更新考试信息
+4. 删除考试
+"""
 
 class ExamService:
     def __init__(self, db: AsyncSession):
         self.db = db
 
+
+    """
+    静态内部方法：
+    _dt：将 datetime 对象转换为 ISO 格式字符串，处理 None 值。
+    _course_dict：将 Course 对象转换为字典。
+    _teacher_dict：将 Teacher 对象转换为字典。
+    _student_dict：将 Student 对象转换为字典。
+    _class_dict：将 TeachingClass 对象转换为字典，包含课程和教师信息。
+    _question_dict：将 ExamQuestion 和 Question 对象转换为字典，包含题目信息。
+    _exam_dict：将 Exam 对象转换为字典，包含课程、教师和教学班信息。
+    _submit_dict：将 ExamSubmit 对象转换为字典，包含考试和学生信息。
+    _get_student_for_user：根据用户 ID 获取对应的 Student 对象。
+    _get_teacher_for_user：根据用户 ID 获取对应的 Teacher 对象。
+    """
     @staticmethod
     def _dt(value: Any) -> str | None:
         if value is None:
@@ -221,6 +242,9 @@ class ExamService:
         return teacher
 
     async def list_exam_classes_for_user(self, user_id: int, role: str) -> list[dict]:
+        """
+        根据用户 ID 和角色获取考试相关的教学班列表。
+        """
         if role == "student":
             student = await self._get_student_for_user(user_id)
             enrollments = await CourseEnrollmentDAO.get_by_student(self.db, student.student_id, status="enrolled")
@@ -260,6 +284,9 @@ class ExamService:
         end_time: datetime | None = None,
         status: str = "draft",
     ) -> dict:
+        """
+        创建一个新的考试。
+        """
         if not title.strip():
             raise ValueError("Exam title is required")
         if duration_minutes <= 0:
@@ -306,6 +333,9 @@ class ExamService:
         end_time: datetime | None = None,
         status: str = "published",
     ) -> dict:
+        """
+        根据用户 ID 创建考试。
+        """
         teacher = await self._get_teacher_for_user(user_id)
         return await self.create_exam(
             title,
@@ -320,6 +350,9 @@ class ExamService:
         )
 
     async def list_exams_for_user(self, user_id: int, role: str, status: str | None = None) -> list[dict]:
+        """
+        根据用户 ID 和角色获取考试列表。
+        """
         if role == "student":
             student = await self._get_student_for_user(user_id)
             enrollments = await CourseEnrollmentDAO.get_by_student(self.db, student.student_id, status="enrolled")
@@ -335,6 +368,9 @@ class ExamService:
         return [await self._exam_dict(exam) for exam in rows]
 
     async def list_exams(self, status: str | None = None) -> list[dict]:
+        """
+        获取所有考试列表，可按状态过滤。
+        """
         rows = await ExamDAO.get_all(self.db, status=status)
         return [await self._exam_dict(exam) for exam in rows]
 
@@ -344,6 +380,9 @@ class ExamService:
         include_questions: bool = False,
         include_answer: bool = False,
     ) -> dict:
+        """
+        根据考试 ID 获取考试信息。
+        """
         exam = await ExamDAO.get_by_id(self.db, exam_id)
         if not exam:
             raise ValueError("Exam not found")
@@ -353,6 +392,9 @@ class ExamService:
         return data
 
     async def update_exam(self, exam_id: int, **kwargs) -> dict:
+        """
+        更新考试信息。
+        """
         allowed = {"title", "course_id", "class_id", "teacher_id", "duration_minutes", "exam_type", "start_time", "end_time", "status"}
         data = {k: v for k, v in kwargs.items() if k in allowed and v is not None}
         if data.get("duration_minutes") is not None and data["duration_minutes"] <= 0:
@@ -372,12 +414,18 @@ class ExamService:
         return await self.get_exam(exam.exam_id)
 
     async def delete_exam(self, exam_id: int) -> bool:
+        """
+        删除考试（软删除）。
+        """
         ok = await ExamDAO.soft_delete(self.db, exam_id)
         if not ok:
             raise ValueError("Exam not found")
         return ok
 
     async def add_question(self, exam_id: int, question_id: int, score: float = 10, sort_order: int = 0) -> dict:
+        """
+        将题目添加到考试中。
+        """
         if score <= 0:
             raise ValueError("Question score must be positive")
         if not await ExamDAO.get_by_id(self.db, exam_id):
@@ -389,6 +437,9 @@ class ExamService:
         return self._question_dict(eq, question, include_answer=True)
 
     async def list_exam_questions(self, exam_id: int, include_answer: bool = False) -> list[dict]:
+        """
+        考试题目列表，可选择是否包含正确答案。
+        """
         rows = await ExamQuestionDAO.get_by_exam(self.db, exam_id)
         result = []
         for eq in rows:
@@ -397,12 +448,17 @@ class ExamService:
         return result
 
     async def remove_question(self, exam_id: int, question_id: int) -> bool:
+        """
+        从考试中移除题目。"""
         ok = await ExamQuestionDAO.remove_question(self.db, exam_id, question_id)
         if not ok:
             raise ValueError("Exam question not found")
         return ok
 
     async def _assert_student_can_take_exam(self, exam: Any, student: Any) -> None:
+        """
+        断言学生可以参加考试。
+        """
         class_id = getattr(exam, "class_id", None)
         if not class_id:
             raise ValueError("Exam is not bound to a teaching class")
@@ -411,6 +467,9 @@ class ExamService:
             raise ValueError("Current student is not enrolled in the teaching class for this exam")
 
     async def start_exam(self, exam_id: int, user_id: int | None = None) -> dict:
+        """
+        学生开始考试，返回考试信息和题目列表。
+        """
         exam = await ExamDAO.get_by_id(self.db, exam_id)
         if not exam:
             raise ValueError("Exam not found")
@@ -434,6 +493,9 @@ class ExamService:
         return result
 
     async def submit_exam(self, exam_id: int, user_id: int, answers: dict[str, Any] | list[dict]) -> dict:
+        """
+        学生提交考试答案，计算得分并保存提交记录。
+        """
         student = await self._get_student_for_user(user_id)
         exam = await ExamDAO.get_by_id(self.db, exam_id)
         if not exam:
@@ -474,6 +536,9 @@ class ExamService:
         return [await self._submit_dict(submit, include_detail=True, include_answer=False) for submit in rows]
 
     async def list_exam_submissions(self, exam_id: int, current_user_id: int, role: str) -> list[dict]:
+        """
+        列出考试的所有提交记录。
+        """
         exam = await ExamDAO.get_by_id(self.db, exam_id)
         if not exam:
             raise ValueError("Exam not found")
@@ -485,6 +550,9 @@ class ExamService:
         return [await self._submit_dict(submit, include_detail=True, include_answer=True) for submit in rows]
 
     async def get_submission_detail(self, exam_submit_id: int, current_user_id: int, role: str) -> dict:
+        """
+        获取考试提交的详细信息。
+        """
         submit = await ExamSubmitDAO.get_by_id(self.db, exam_submit_id)
         if not submit:
             raise ValueError("Exam submit not found")
@@ -509,6 +577,9 @@ class ExamService:
         current_user_id: int | None = None,
         role: str = "teacher",
     ) -> dict:
+        """
+        老师分数和评语，批改学生提交的考试。
+        """
         submit = await ExamSubmitDAO.get_by_id(self.db, exam_submit_id)
         if not submit:
             raise ValueError("Exam submit not found")

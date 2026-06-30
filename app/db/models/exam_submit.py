@@ -6,6 +6,11 @@ from app.db.database import Base
 
 
 class ExamSubmit(Base):
+    """
+    考试提交表模型类，表示学生对考试的提交记录。
+    每条记录包含学生提交的答案、总分、教师评语等信息。
+    """
+
     __tablename__ = "exam_submits"
 
     exam_submit_id = Column(Integer, primary_key=True, index=True)

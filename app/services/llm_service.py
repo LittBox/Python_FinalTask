@@ -25,6 +25,7 @@ class LLMService:
         messages: list[dict[str, str]],
         temperature: float = 0.2,
     ) -> str:
+        """调用 DeepSeek API 进行对话。"""
         if self.deepseek_client is None:
             raise RuntimeError("DeepSeek API key is not configured.")
 

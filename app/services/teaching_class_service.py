@@ -68,6 +68,7 @@ class TeachingClassService:
                                     class_name: str, capacity: int, start_week: int,
                                     end_week: int, schedules: list[dict],
                                     location: str | None = None, status: str = "open") -> dict:
+        """创建新的教学班。"""
         if status not in {"open", "closed", "cancelled", "finished"}:
             raise ValueError("Invalid class status")
         if capacity <= 0:
@@ -101,6 +102,7 @@ class TeachingClassService:
         return teaching_class_to_dict(tc, course=course, teacher=teacher)
 
     async def get_teaching_class(self, class_id: int) -> dict:
+        """获取教学班信息。"""
         tc = await TeachingClassDAO.get_by_id(self.db, class_id)
         if not tc:
             raise ValueError("Teaching class not found")
@@ -110,6 +112,7 @@ class TeachingClassService:
 
     async def list_classes(self, status: str | None = None, semester: str | None = None,
                            teacher_id: int | None = None, course_id: int | None = None) -> list[dict]:
+        """列出教学班，可按状态、学期、教师或课程筛选。"""
         if teacher_id is not None:
             rows = await TeachingClassDAO.get_by_teacher(self.db, teacher_id, status=status)
         elif course_id is not None:
@@ -126,9 +129,11 @@ class TeachingClassService:
         return result
 
     async def list_available_classes(self) -> list[dict]:
+        """列出当前可选的教学班（状态为 open）。"""
         return await self.list_classes(status="open")
 
     async def update_teaching_class(self, class_id: int, **kwargs) -> dict:
+        """更新教学班信息。"""
         tc = await TeachingClassDAO.get_by_id(self.db, class_id)
         if not tc:
             raise ValueError("Teaching class not found")
@@ -155,6 +160,7 @@ class TeachingClassService:
         return teaching_class_to_dict(updated, course=course, teacher=teacher)
 
     async def update_status(self, class_id: int, status: str) -> dict:
+        """更新教学班状态。"""
         if status not in {"open", "closed", "cancelled", "finished"}:
             raise ValueError("Invalid class status")
         tc = await TeachingClassDAO.update_status(self.db, class_id, status)
@@ -163,12 +169,14 @@ class TeachingClassService:
         return await self.get_teaching_class(class_id)
 
     async def delete_class(self, class_id: int) -> bool:
+        """软删除教学班。"""
         ok = await TeachingClassDAO.soft_delete(self.db, class_id)
         if not ok:
             raise ValueError("Teaching class not found")
         return ok
 
     async def get_class_students(self, class_id: int) -> list[dict]:
+        """获取教学班已选学生列表。"""
         tc = await TeachingClassDAO.get_by_id(self.db, class_id)
         if not tc:
             raise ValueError("Teaching class not found")

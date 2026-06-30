@@ -1,7 +1,7 @@
 from datetime import datetime, UTC
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.core.security import hash_password, verify_password
+from python.app.utils.security import hash_password, verify_password
 from app.db.models.user import User
 
 """

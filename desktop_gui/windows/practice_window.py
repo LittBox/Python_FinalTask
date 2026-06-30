@@ -78,6 +78,7 @@ state = {
 
 
 def make_layout():
+    """构建智能刷题窗口的整体界面布局。"""
     sg.theme("LightBlue2")
     bg = sg.theme_background_color()
 
@@ -332,6 +333,7 @@ def make_layout():
     ]
 
     def page(layout, key, justification="left"):
+        """将指定布局封装成可切换显示的页面。"""
         return sg.pin(
             sg.Column(
                 layout,
@@ -363,6 +365,7 @@ def make_layout():
 
 
 def force_redraw(window: sg.Window):
+    """强制刷新窗口，确保界面变化立即显示。"""
     window.refresh()
     try:
         window.TKroot.update_idletasks()
@@ -371,6 +374,7 @@ def force_redraw(window: sg.Window):
 
 
 def show_panel(window: sg.Window, panel_key: str):
+    """切换当前可见页面面板。"""
     for key in PANEL_KEYS:
         window[key].update(visible=False)
     window[panel_key].update(visible=True)
@@ -378,10 +382,12 @@ def show_panel(window: sg.Window, panel_key: str):
 
 
 def set_status(window: sg.Window, text: str):
+    """更新窗口底部状态提示文本。"""
     window["-STATUS-"].update(text)
 
 
 def show_loading(window: sg.Window, text: str = "正在加载，请稍候..."):
+    """显示加载页面并更新加载提示。"""
     show_panel(window, "-LOADING_PANEL-")
     window["-LOADING_TEXT-"].update(text)
     window["-LOADING_BAR-"].update(20)
@@ -397,6 +403,7 @@ class MarkdownAnalysisRenderer:
     """
 
     def __init__(self, window: sg.Window, canvas_key: str = "-ANALYSIS_CANVAS-"):
+        """初始化 Markdown 解析渲染器。"""
         self.window = window
         self.canvas_key = canvas_key
         self.canvas = window[canvas_key].TKCanvas
@@ -405,6 +412,7 @@ class MarkdownAnalysisRenderer:
         self._build_widget()
 
     def _build_widget(self):
+        """创建用于显示解析内容的文本或 HTML 控件。"""
         self.canvas.delete("all")
 
         if markdown_to_html is not None and HTMLScrolledText is not None:
@@ -436,10 +444,12 @@ class MarkdownAnalysisRenderer:
         self.canvas.bind("<Configure>", self._resize)
 
     def _resize(self, event):
+        """根据 Canvas 尺寸变化调整解析控件大小。"""
         if self.window_id is not None:
             self.canvas.itemconfig(self.window_id, width=max(event.width, 200), height=max(event.height, 120))
 
     def _make_html(self, markdown_text: str) -> str:
+        """将 Markdown 文本转换为带样式的 HTML 内容。"""
         body = markdown_to_html(
             markdown_text or "",
             extensions=["extra", "nl2br", "sane_lists"],
@@ -452,6 +462,7 @@ class MarkdownAnalysisRenderer:
         """
 
     def render(self, markdown_text: str):
+        """将 Markdown 解析内容渲染到界面控件中。"""
         if self.widget is None:
             return
 
@@ -466,6 +477,7 @@ class MarkdownAnalysisRenderer:
 
 
 def init_analysis_renderer(window: sg.Window):
+    """初始化答题解析区域的 Markdown 渲染器。"""
     state["analysis_renderer"] = MarkdownAnalysisRenderer(window)
     set_analysis_markdown(
         window,
@@ -474,6 +486,7 @@ def init_analysis_renderer(window: sg.Window):
 
 
 def set_analysis_markdown(window: sg.Window, markdown_text: str):
+    """更新答题解析区域的 Markdown 内容。"""
     renderer = state.get("analysis_renderer")
     if renderer is None:
         return
@@ -639,10 +652,12 @@ def call_tutor_answer_analysis_api(
 
 
 def append_api_error(errors: list, api_name: str, exc: Exception):
+    """记录后端接口调用失败信息。"""
     errors.append(f"{api_name} 调用失败：{exc}")
 
 
 def format_backend_json(data: Any) -> str:
+    """将后端返回数据格式化为可读 JSON 字符串。"""
     try:
         return json.dumps(data, ensure_ascii=False, indent=2)
     except Exception:
@@ -650,6 +665,7 @@ def format_backend_json(data: Any) -> str:
 
 
 def build_submit_analysis_markdown(result: dict) -> str:
+    """根据提交结果生成答题解析 Markdown 文本。"""
     user_answer = result.get("user_answer", "")
     correct_answer = result.get("correct_answer")
     correct = result.get("is_correct")
@@ -708,6 +724,7 @@ def build_submit_analysis_markdown(result: dict) -> str:
 
 
 def draw_mastery_gauge(window: sg.Window, mastery: float):
+    """绘制知识点掌握度圆形进度图。"""
     mastery = normalize_mastery(mastery)
     graph = window["-MASTERY_GRAPH-"]
     canvas = graph.Widget
@@ -722,6 +739,7 @@ def draw_mastery_gauge(window: sg.Window, mastery: float):
 
 
 def get_session_user_id(token: str) -> Optional[int]:
+    """从本地会话或用户信息接口获取当前用户 ID。"""
     session = load_session()
     user_info = session.get("user_info", {})
     user_id = extract_user_id(user_info)
@@ -740,6 +758,7 @@ def get_session_user_id(token: str) -> Optional[int]:
 
 
 def selected_list_value(values: dict, key: str) -> Optional[str]:
+    """获取列表控件中当前选中的文本值。"""
     selected = values.get(key)
     if isinstance(selected, list) and selected:
         return selected[0]
@@ -747,10 +766,12 @@ def selected_list_value(values: dict, key: str) -> Optional[str]:
 
 
 def clean_card_label(label: str) -> str:
+    """清理学科或知识点卡片标签中的装饰字符。"""
     return label.replace("📘", "").replace("🧠", "").strip()
 
 
 def get_question_stem(question: dict) -> str:
+    """从题目数据中提取题干文本。"""
     for key in ("stem", "question", "title", "content"):
         value = question.get(key)
         if value:
@@ -759,6 +780,7 @@ def get_question_stem(question: dict) -> str:
 
 
 def get_question_options(question: dict) -> list:
+    """从题目数据中提取选项列表。"""
     options = []
     raw_options = question.get("options")
 
@@ -781,6 +803,7 @@ def get_question_options(question: dict) -> list:
 
 
 def get_correct_answer(question: dict) -> Optional[str]:
+    """从题目数据中提取正确答案。"""
     for key in ("answer", "correct_answer", "standard_answer"):
         value = question.get(key)
         if value:
@@ -789,6 +812,7 @@ def get_correct_answer(question: dict) -> Optional[str]:
 
 
 def get_selected_answer(values: dict) -> Optional[str]:
+    """获取用户当前选择的答案内容。"""
     options = state.get("current_options", [])
     for i, key in enumerate(("-OPT_A-", "-OPT_B-", "-OPT_C-", "-OPT_D-")):
         if values.get(key) and i < len(options):
@@ -797,6 +821,7 @@ def get_selected_answer(values: dict) -> Optional[str]:
 
 
 def is_answer_correct(user_answer: str, correct_answer: Optional[str]) -> Optional[bool]:
+    """判断用户答案是否与正确答案匹配。"""
     if not correct_answer:
         return None
 
@@ -814,12 +839,14 @@ def is_answer_correct(user_answer: str, correct_answer: Optional[str]) -> Option
 
 
 def make_question_label(question: dict, idx: int, recommended: bool = False) -> str:
+    """生成题目列表中展示的题目标签。"""
     qid = get_obj_id(question, default=idx)
     prefix = "⭐推荐" if recommended else f"{idx}"
     return f"{prefix}. 题目ID:{qid}"
 
 
 def reorder_questions_by_recommendation(questions: list, next_question: Any) -> list:
+    """根据推荐题目调整题目展示顺序。"""
     nq = unwrap_data(next_question)
     if not isinstance(nq, dict):
         return questions
@@ -846,6 +873,7 @@ def reorder_questions_by_recommendation(questions: list, next_question: Any) -> 
 # =========================
 
 def fetch_subjects_data():
+    """从后端获取当前用户可练习的学科数据。"""
     token = get_token()
     if not token:
         return {"ok": False, "not_login": True, "message": "当前状态：未登录"}
@@ -877,11 +905,13 @@ def fetch_subjects_data():
 
 
 def begin_load_subjects(window: sg.Window, text: str = "正在加载学科卡片..."):
+    """启动后台任务加载学科数据。"""
     show_loading(window, text)
     window.perform_long_operation(fetch_subjects_data, "-SUBJECTS_LOADED-")
 
 
 def apply_subjects_result(window: sg.Window, result: dict):
+    """将学科加载结果更新到界面和全局状态。"""
     if not isinstance(result, dict):
         fail_popup("加载结果异常。")
         show_panel(window, "-NOT_LOGIN_PANEL-")
@@ -912,6 +942,7 @@ def apply_subjects_result(window: sg.Window, result: dict):
 
 
 def fetch_inline_login_data(username: str, pwd: str, role: str):
+    """调用登录接口并获取登录后的用户信息。"""
     try:
         login_role = None if role == "不指定" else role
         result = login(username=username, pwd=pwd, role=login_role)
@@ -940,6 +971,7 @@ def fetch_inline_login_data(username: str, pwd: str, role: str):
 
 
 def begin_inline_login(window: sg.Window, values: dict):
+    """校验登录表单并启动登录任务。"""
     username = values.get("-INLINE_USERNAME-", "").strip()
     pwd = values.get("-INLINE_PWD-", "").strip()
     role = values.get("-INLINE_ROLE-", "student")
@@ -953,6 +985,7 @@ def begin_inline_login(window: sg.Window, values: dict):
 
 
 def apply_inline_login_result(window: sg.Window, result: dict):
+    """处理登录结果并进入学科加载流程。"""
     if not isinstance(result, dict):
         fail_popup("登录结果异常。")
         show_panel(window, "-AUTH_PANEL-")
@@ -970,6 +1003,7 @@ def apply_inline_login_result(window: sg.Window, result: dict):
 
 
 def fetch_inline_register_data(username: str, pwd: str, pwd2: str, role: str, email: str, avatar: str):
+    """调用注册接口创建新用户账号。"""
     try:
         if not username or not pwd:
             return {"ok": False, "message": "注册至少需要填写用户名和密码。"}
@@ -1008,6 +1042,7 @@ def fetch_inline_register_data(username: str, pwd: str, pwd2: str, role: str, em
 
 
 def begin_inline_register(window: sg.Window, values: dict):
+    """校验注册表单并启动注册任务。"""
     username = values.get("-REG_USERNAME-", "").strip()
     pwd = values.get("-REG_PWD-", "").strip()
     pwd2 = values.get("-REG_PWD2-", "").strip()
@@ -1031,6 +1066,7 @@ def begin_inline_register(window: sg.Window, values: dict):
 
 
 def apply_inline_register_result(window: sg.Window, result: dict):
+    """处理注册结果并回填登录表单。"""
     if not isinstance(result, dict):
         fail_popup("注册结果异常。")
         show_panel(window, "-AUTH_PANEL-")
@@ -1056,6 +1092,7 @@ def apply_inline_register_result(window: sg.Window, result: dict):
 
 
 def fetch_knowledge_data(subject: str, token: str, user_id: int):
+    """根据学科从后端获取知识点数据。"""
     try:
         repo = get_knowledge_repository(user_id=user_id, token=token, subject=subject)
         items = extract_knowledge_items(repo)
@@ -1081,6 +1118,7 @@ def fetch_knowledge_data(subject: str, token: str, user_id: int):
 
 
 def begin_load_knowledge(window: sg.Window, subject: str):
+    """启动后台任务加载指定学科的知识点。"""
     token = state.get("token")
     user_id = state.get("user_id")
     if not token or not user_id:
@@ -1092,6 +1130,7 @@ def begin_load_knowledge(window: sg.Window, subject: str):
 
 
 def apply_knowledge_result(window: sg.Window, result: dict):
+    """将知识点加载结果更新到界面和全局状态。"""
     if not isinstance(result, dict) or not result.get("ok"):
         fail_popup("加载知识点失败，请检查知识仓库接口。")
         show_panel(window, "-SUBJECT_PANEL-")
@@ -1110,6 +1149,7 @@ def apply_knowledge_result(window: sg.Window, result: dict):
 
 
 def get_selected_knowledge(values: dict) -> Optional[dict]:
+    """获取用户当前选中的知识点对象。"""
     label = selected_list_value(values, "-KNOWLEDGE_LIST-")
     if not label or label == "暂无知识点数据":
         return None
@@ -1124,6 +1164,7 @@ def get_selected_knowledge(values: dict) -> Optional[dict]:
 
 
 def fetch_practice_data(knowledge: dict, token: str, user_id: int):
+    """加载知识点详情、掌握度和推荐练习题目。"""
     try:
         knowledge_id = get_obj_id(knowledge)
         if knowledge_id is None:
@@ -1155,6 +1196,7 @@ def fetch_practice_data(knowledge: dict, token: str, user_id: int):
 
 
 def begin_start_practice(window: sg.Window, knowledge: dict):
+    """启动进入练习页面所需的数据加载任务。"""
     token = state.get("token")
     user_id = state.get("user_id")
     if not token or not user_id:
@@ -1166,6 +1208,7 @@ def begin_start_practice(window: sg.Window, knowledge: dict):
 
 
 def apply_practice_result(window: sg.Window, result: dict):
+    """将练习数据加载结果更新到刷题界面。"""
     if not isinstance(result, dict) or not result.get("ok"):
         fail_popup(result.get("message", "进入刷题页失败，请检查题目接口或推荐题目接口。") if isinstance(result, dict) else "进入刷题页失败。")
         show_panel(window, "-KNOWLEDGE_PANEL-")
@@ -1189,6 +1232,7 @@ def apply_practice_result(window: sg.Window, result: dict):
 
 
 def update_knowledge_info(window: sg.Window, detail: Any):
+    """更新右侧知识点信息和掌握度显示。"""
     data = unwrap_data(detail)
 
     knowledge = state.get("current_knowledge") or {}
@@ -1219,6 +1263,7 @@ def update_knowledge_info(window: sg.Window, detail: Any):
 
 
 def render_current_question(window: sg.Window):
+    """渲染当前题目的题干、选项和解析提示。"""
     questions = state.get("questions", [])
     idx = state.get("current_question_index", 0)
     if not questions or idx < 0 or idx >= len(questions):
@@ -1254,6 +1299,7 @@ def render_current_question(window: sg.Window):
 
 
 def goto_question(window: sg.Window, index: int):
+    """切换到指定索引的题目。"""
     questions = state.get("questions", [])
     if not questions:
         return
@@ -1263,6 +1309,7 @@ def goto_question(window: sg.Window, index: int):
 
 
 def fetch_next_recommended_data(token: str, user_id: int, knowledge_id: int):
+    """从后端获取下一道推荐题目。"""
     try:
         next_q = get_next_question(user_id=user_id, knowledge_id=knowledge_id, token=token)
         nq = unwrap_data(next_q)
@@ -1274,6 +1321,7 @@ def fetch_next_recommended_data(token: str, user_id: int, knowledge_id: int):
 
 
 def begin_next_recommended(window: sg.Window):
+    """启动获取下一道推荐题目的后台任务。"""
     token = state.get("token")
     user_id = state.get("user_id")
     knowledge = state.get("current_knowledge") or {}
@@ -1287,6 +1335,7 @@ def begin_next_recommended(window: sg.Window):
 
 
 def apply_next_recommended_result(window: sg.Window, result: dict):
+    """处理推荐题目结果并切换到对应题目。"""
     if not isinstance(result, dict) or not result.get("ok"):
         fail_popup(result.get("message", "获取推荐题目失败。") if isinstance(result, dict) else "获取推荐题目失败。")
         show_panel(window, "-QUIZ_PANEL-")
@@ -1406,6 +1455,7 @@ def fetch_submit_answer_data(question: dict, user_answer: str, time_spent: Optio
 
 
 def begin_submit_current_answer(window: sg.Window, values: dict):
+    """校验当前答案并启动提交答题任务。"""
     questions = state.get("questions", [])
     idx = state.get("current_question_index", 0)
 
@@ -1443,6 +1493,7 @@ def begin_submit_current_answer(window: sg.Window, values: dict):
 
 
 def apply_submit_result(window: sg.Window, result: dict):
+    """处理答题提交结果并刷新解析和掌握度。"""
     show_panel(window, "-QUIZ_PANEL-")
 
     if not isinstance(result, dict) or not result.get("ok"):
@@ -1469,11 +1520,13 @@ def apply_submit_result(window: sg.Window, result: dict):
 
 
 def show_auth_panel(window: sg.Window):
+    """显示登录注册页面。"""
     show_panel(window, "-AUTH_PANEL-")
     set_status(window, "请在当前页面完成登录。")
 
 
 def run_practice_window():
+    """启动智能刷题主窗口并处理事件循环。"""
     window = sg.Window(
         APP_TITLE,
         make_layout(),

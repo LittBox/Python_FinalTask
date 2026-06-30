@@ -8,7 +8,7 @@ from app.dao.roleDao import RoleDAO
 from app.dao.UserRoleDAO import UserRoleDAO
 from app.db.models.user import User
 from app.db.models.student import Student
-from app.core.security import hash_password
+from python.app.utils.security import hash_password
 
 class StudentRoleCreatePayload(BaseModel):
     username: str

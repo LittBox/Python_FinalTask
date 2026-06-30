@@ -26,6 +26,7 @@ def serialize_events(events: list[Event], limit: int = 10) -> list[dict]:
 
 
 def extract_teaching_reply(events: list[Event]) -> str | None:
+    """从事件列表中提取与教学相关的回复信息。"""
     for event in reversed(events):
         if event.type.value == "tutor.teaching_response":
             return event.data.get("response")

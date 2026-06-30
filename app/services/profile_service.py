@@ -17,6 +17,7 @@ class ProfileService:
         self.db = db
 
     async def get_profile(self, user_id: int) -> dict:
+        """获取用户档案信息，包括基本信息、统计数据和学习状态。"""
         user = await UserDAO.get_by_id(self.db, user_id)
         if not user:
             raise ValueError("User not found")
@@ -43,6 +44,7 @@ class ProfileService:
         }
 
     async def update_profile(self, user_id: int, **kwargs) -> dict:
+        """更新用户档案信息，包括基本信息和个人资料。"""
         user = await UserDAO.update_user(
             self.db,
             user_id,
